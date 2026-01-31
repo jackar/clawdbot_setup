@@ -14,7 +14,7 @@ OpenClaw is an open-source personal AI assistant that can manage your inbox, cal
 
 1. **Clone this repository**
    ```bash
-   git clone https://github.com/YOUR_USERNAME/clawdbot_setup.git
+   git clone https://github.com/jackar/clawdbot_setup.git
    cd clawdbot_setup
    ```
 
@@ -38,6 +38,92 @@ OpenClaw is an open-source personal AI assistant that can manage your inbox, cal
    ```bash
    docker compose exec -it openclaw pnpm run openclaw
    ```
+
+## How It Works
+
+### Architecture Overview
+
+```
+┌─────────────────────────────────────────────┐
+│            Your Mac/Linux/Windows           │
+│  ┌───────────────────────────────────────┐  │
+│  │         Docker Container              │  │
+│  │  ┌─────────────────────────────────┐  │  │
+│  │  │    Debian Linux (bookworm)      │  │  │
+│  │  │  ┌───────────┐ ┌─────────────┐  │  │  │
+│  │  │  │ Node.js 20│ │  Chromium   │  │  │  │
+│  │  │  └─────┬─────┘ └──────┬──────┘  │  │  │
+│  │  │        │              │         │  │  │
+│  │  │  ┌─────┴──────────────┴─────┐   │  │  │
+│  │  │  │       OpenClaw           │   │  │  │
+│  │  │  │  (cloned from GitHub)    │   │  │  │
+│  │  │  └──────────────────────────┘   │  │  │
+│  │  └─────────────────────────────────┘  │  │
+│  └───────────────────────────────────────┘  │
+│                     │                       │
+│           Docker Volumes (persistent)       │
+│         ┌───────────┴───────────┐           │
+│         │ openclaw-data         │           │
+│         │ openclaw-config       │           │
+│         └───────────────────────┘           │
+└─────────────────────────────────────────────┘
+```
+
+### Build Process (Dockerfile)
+
+The Docker image is built in layers:
+
+1. **Base image** - Starts with Node.js 20 on Debian
+2. **System dependencies** - Installs Chromium and libraries for browser automation
+3. **pnpm** - Enables the package manager OpenClaw uses
+4. **Clone & build** - Pulls OpenClaw from GitHub, installs dependencies, compiles
+5. **Non-root user** - Creates `openclaw` user for security
+
+### Runtime Components (docker-compose.yml)
+
+| Component | Purpose |
+|-----------|---------|
+| **Environment vars** | Passes your API keys into the container |
+| **Volumes** | Persists OpenClaw's memory/config between restarts |
+| **Port 3000** | Exposed for any web interface |
+| **seccomp:unconfined** | Required for Chromium to run in Docker |
+| **Memory limits** | Caps usage at 4GB (adjustable) |
+
+### Data Flow
+
+```
+You type command
+       │
+       ▼
+docker compose exec → Container
+       │
+       ▼
+OpenClaw processes request
+       │
+       ├──→ Calls Claude/GPT API (via your API key)
+       │
+       ├──→ Browser automation (headless Chromium)
+       │
+       └──→ Integrations (Telegram, Discord, etc.)
+       │
+       ▼
+Response returned to you
+```
+
+### Why This Works Without macOS
+
+OpenClaw is written in Node.js, which is cross-platform. The only macOS-specific features are:
+
+- **iMessage** - Uses Apple's private APIs (not available in container)
+- **Native notifications** - Limited to container environment
+
+Everything else works fine in Linux containers:
+- Claude/GPT integration
+- Browser automation
+- Telegram, Discord, Slack
+- Gmail, calendar
+- GitHub, Spotify, Obsidian
+- And 40+ other integrations
 
 ## Usage
 
