@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  openclaw:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openclaw
+    restart: unless-stopped
+
+    # Environment variables for API keys
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENCLAW_DATA_DIR=/home/openclaw/.openclaw
+      # Chromium settings for headless browser
+      - CHROMIUM_PATH=/usr/bin/chromium
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+    # Persist data between container restarts
+    volumes:
+      - openclaw-data:/home/openclaw/.openclaw
+      - openclaw-config:/home/openclaw/.config/openclaw
+      # Optional: mount local skills directory
+      # - ./skills:/home/openclaw/openclaw/skills
+
+    # Port mappings (adjust as needed)
+    ports:
+      - "3000:3000"
+
+    # Security settings
+    security_opt:
+      - seccomp:unconfined  # Required for Chromium
+
+    # Resource limits (adjust based on your needs)
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G
+
+volumes:
+  openclaw-data:
+  openclaw-config:
